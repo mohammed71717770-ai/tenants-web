@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نظام حسابات المستأجرين</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f4f1;--sf:#fff;--tx:#1d1b19;--mu:#6b655e;--bd:#e3ded8;--ac:#e8630a;--ok:#1a7f4b;--bad:#c0322b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15130f;--sf:#201d18;--tx:#f1ede8;--mu:#a39b91;--bd:#352f28;--ok:#4cc58a;--bad:#ff7b72}}
+:root[data-theme="dark"]{--bg:#15130f;--sf:#201d18;--tx:#f1ede8;--mu:#a39b91;--bd:#352f28;--ok:#4cc58a;--bad:#ff7b72}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+nav{display:flex;align-items:center;gap:4px;overflow-x:auto;background:var(--sf);border-bottom:1px solid var(--bd);padding:8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+nav a{padding:7px 13px;border-radius:8px;color:var(--mu);text-decoration:none;white-space:nowrap;font-weight:600}
+nav a.on{background:var(--ac);color:#fff}
+main{max-width:980px;margin:0 auto;padding:14px}
+body.mode-desktop main{max-width:1280px;padding:18px 22px}
+body.mode-field main{max-width:640px;padding:12px}
+h2{margin:6px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+body.mode-desktop .cards{grid-template-columns:repeat(4,minmax(180px,1fr));gap:14px}
+.card,.box{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px}
+body.mode-desktop .card,body.mode-desktop .box{padding:15px;border-radius:14px}
+.card b{display:block;font-size:20px}.card span{color:var(--mu);font-size:13px}
+.box{margin-bottom:14px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-size:13px}
+body.mode-desktop th,body.mode-desktop td{padding:10px 12px}
+input,select,textarea{font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;width:100%}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;align-items:end}
+body.mode-desktop .f{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{font-size:13px;color:var(--mu);display:block}
+button{font:inherit;background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+button.s{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}button.d{background:var(--bad)}
+.sm{padding:4px 9px;font-size:13px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}.mu{color:var(--mu)}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px;background:var(--bg);border:1px solid var(--bd)}
+@media print{nav,.np,.mode-btn,.m-cards,.desk-grid{display:none!important}body{background:#fff;color:#000}.box,.card{border-color:#999}}
+.ib{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:4px 8px;margin:1px;cursor:pointer;font-size:15px;line-height:1.4}
+.sy,.mode-btn{padding:7px 11px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid var(--bd);color:var(--mu);background:var(--bg)}
+.sy{margin-inline-start:auto}
+.sy.ok{color:var(--ok)}.sy.err{color:var(--bad)}.sy.pend{color:var(--ac)}
+.spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.md{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:30;padding:12px}
+.mb{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.mb label{margin-top:8px}.mb h3{margin:0 0 6px}
+.ph{display:none}
+@media print{.ph{display:block;text-align:center;font-weight:700;margin-bottom:8px}.sy,.md{display:none!important}}
+
+/* نمط المكتب (Desktop >= 768px) */
+.desk-grid{display:grid;grid-template-columns:1fr;gap:14px}
+body.mode-desktop .desk-grid{grid-template-columns:1.35fr 1fr;align-items:start}
+.chart-wrap{width:100%;overflow-x:auto;padding-top:6px}
+.chart-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:8px}
+.chart-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px;vertical-align:middle}
+
+/* النمط الميداني (Field < 768px) */
+.m-cards{display:none}
+body.mode-field .desk-tw{display:none}
+body.mode-field .m-cards{display:grid;gap:10px}
+.m-card{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:11px}
+.m-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.m-card-meta{font-size:13px;color:var(--mu);margin-bottom:8px}
+.m-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.m-quick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+body.mode-desktop .m-quick{display:none}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head><body>
+<nav id="nav"></nav><main id="app"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='tenant_acc_v1';
+const defaultDb=()=>({tenants:[],units:[],contracts:[],dues:[],payments:[],docs:[],audit:[],cur:'ريال',curs:['ريال يمني','ريال سعودي'],ll:{name:'',nid:'',city:'مأرب'},cc:'967',tpl:'dark',uiMode:'auto',_ts:0});
+let db=defaultDb();
+
+function syncSeq(){
+  const lists=[db.tenants,db.units,db.contracts,db.dues,db.payments,db.docs];
+  let maxId=0;
+  lists.forEach(arr=>{
+    if(Array.isArray(arr))arr.forEach(item=>{
+      const v=Number(item&&item.id);
+      if(Number.isFinite(v)&&v>maxId)maxId=v;
+    });
+  });
+  db.seq=Math.max(Number(db.seq)||1,maxId+1);
+}
+
+function normalizeDb(raw){
+  const merged=Object.assign(defaultDb(),raw||{});
+  ['tenants','units','contracts','dues','payments','docs','audit'].forEach(k=>{
+    if(!Array.isArray(merged[k]))merged[k]=[];
+  });
+  if(!Array.isArray(merged.curs)||!merged.curs.length)merged.curs=['ريال يمني','ريال سعودي'];
+  if(!merged.ll||typeof merged.ll!=='object')merged.ll={name:'',nid:'',city:'مأرب'};
+  if(!['auto','field','desktop'].includes(merged.uiMode))merged.uiMode='auto';
+  merged.tenants.forEach(t=>{if(!t.cur)t.cur=merged.curs[0]});
+  merged.units.forEach(u=>{if(!u.cur)u.cur=merged.curs[0]});
+  db=merged;
+  syncSeq();
+}
+
+try{
+  const r=localStorage.getItem(KEY);
+  if(r)normalizeDb(JSON.parse(r));
+}catch(e){
+  normalizeDb({});
+}
+
+function activeMode(){
+  if(db.uiMode==='field'||db.uiMode==='desktop')return db.uiMode;
+  return window.innerWidth<768?'field':'desktop';
+}
+
+function applyLayoutClass(){
+  const mode=activeMode();
+  document.body.classList.toggle('mode-field',mode==='field');
+  document.body.classList.toggle('mode-desktop',mode==='desktop');
+  document.body.dataset.layout=mode;
+}
+
+function cycleUiMode(){
+  const order=['auto','field','desktop'];
+  const next=order[(order.indexOf(db.uiMode||'auto')+1)%order.length];
+  db.uiMode=next;
+  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+  applyLayoutClass();
+  route();
+}
+
+function modeBtnHtml(){
+  const mode=activeMode();
+  const labels={
+    auto:`🔄 تلقائي (${mode==='field'?'ميداني':'مكتبي'})`,
+    field:'📱 ميداني',
+    desktop:'🖥️ مكتبي'
+  };
+  return `<button type="button" class="mode-btn" title="تبديل نمط العرض (تلقائي / ميداني / مكتبي)" onclick="cycleUiMode()">${labels[db.uiMode||'auto']}</button>`;
+}
+
+let resizeTimer=null;
+addEventListener('resize',()=>{
+  if((db.uiMode||'auto')!=='auto')return;
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{
+    const prev=document.body.dataset.layout;
+    applyLayoutClass();
+    if(prev!==document.body.dataset.layout)route();
+  },120);
+});
+
+const save=()=>{
+  syncSeq();
+  db._ts=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('تعذر الحفظ في المتصفح، خذ نسخة احتياطية الآن')}
+  if(window.cloudPush)cloudPush();
+};
+const log=t=>{db.audit.unshift({at:new Date().toISOString(),t});db.audit=db.audit.slice(0,500)};
+const id=()=>{syncSeq();return db.seq++};
+const moneyC=(n,c)=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' '+esc(c||db.curs[0]);
+const money=(n,c)=>moneyC(n,c);
+const tc=i=>(T(i)&&T(i).cur)||db.curs[0];
+const perCur=f=>db.curs.map(c=>moneyC(f(c),c)).join('<br>');
+const today=()=>new Date().toISOString().slice(0,10);
+const T=i=>db.tenants.find(x=>x.id==i),U=i=>db.units.find(x=>x.id==i);
+const addM=(d,m)=>{
+  const x=new Date(d+'T00:00:00');
+  const day=x.getDate();
+  x.setDate(1);
+  x.setMonth(x.getMonth()+m);
+  const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();
+  x.setDate(Math.min(day,last));
+  return x.toLocaleDateString('sv');
+};
+const contractEnd=(start,months)=>{
+  const e=new Date(addM(start,months)+'T00:00:00');
+  e.setDate(e.getDate()-1);
+  return e.toLocaleDateString('sv');
+};
+const livePay=()=>db.payments.filter(p=>!p.rev);
+const obv=t=>(T(t)&&+T(t).ob)||0;
+const paidBy=t=>livePay().filter(p=>p.tid==t).reduce((a,p)=>a+Number(p.amt||0),0)+Math.max(0,-obv(t));
+const dueBy=t=>db.dues.filter(d=>d.tid==t).reduce((a,d)=>a+Number(d.amt||0),0)+Math.max(0,obv(t));
+const bal=t=>dueBy(t)-paidBy(t);
+
+// توزيع الدفعات على أقدم استحقاق
+function alloc(t){
+  let p=paidBy(t);
+  return [
+    ...(obv(t)>0?[{id:0,tid:t,date:T(t).obd||'0000-00-00',amt:obv(t),txt:'رصيد افتتاحي'}]:[]),
+    ...db.dues.filter(d=>d.tid==t)
+  ].sort((a,b)=>a.date.localeCompare(b.date)).map(d=>{
+    const x=Math.min(p,Number(d.amt||0));
+    p-=x;
+    return {...d,paid:x,rest:Number(d.amt||0)-x};
+  });
+}
+const overdue=t=>alloc(t).filter(d=>d.rest>0.005&&d.date<today());
+
+function lastPayIdForTenant(tid){
+  const list=livePay().filter(p=>p.tid==tid).sort((a,b)=>b.date.localeCompare(a.date)||(b.no-a.no));
+  return list[0]?list[0].id:null;
+}
+
+function quickBalWA(tid){
+  const t=T(tid);
+  if(!t)return;
+  const r=bal(tid);
+  const od=overdue(tid);
+  const lateAmt=od.reduce((s,d)=>s+d.rest,0);
+  const msg=`*إشعار رصيد المستأجر: ${t.name}*\nالرصيد المستحق الإجمالي: *${Number(r).toLocaleString('en-US')} ${tc(tid)}*\nالمتأخر حتى اليوم: ${Number(lateAmt).toLocaleString('en-US')} ${tc(tid)}\n${(db.ll&&db.ll.name)||''}`;
+  open(waLink(t.phone,msg),'_blank');
+}
+
+function collectionChartSvg(){
+  const cur=db.curs[0]||'';
+  const months=[];
+  const base=new Date(today()+'T00:00:00');
+  base.setDate(1);
+  for(let i=5;i>=0;i--){
+    const d=new Date(base.getFullYear(),base.getMonth()-i,1);
+    const ym=d.toISOString().slice(0,7);
+    const lbl=d.toLocaleDateString('ar-EG-u-nu-latn',{month:'short',year:'2-digit'});
+    const paid=livePay().filter(p=>p.date.startsWith(ym)&&tc(p.tid)==cur).reduce((a,p)=>a+Number(p.amt||0),0);
+    const due=db.dues.filter(x=>x.date.startsWith(ym)&&tc(x.tid)==cur).reduce((a,x)=>a+Number(x.amt||0),0);
+    months.push({ym,lbl,paid,due});
+  }
+  const maxVal=Math.max(1,...months.flatMap(m=>[m.paid,m.due]));
+  const w=560,h=190,padL=14,padR=14,padT=18,padB=32;
+  const plotH=h-padT-padB;
+  const stepW=(w-padL-padR)/months.length;
+  const bw=Math.min(22,Math.max(10,stepW*0.26));
+  const bars=months.map((m,idx)=>{
+    const cx=padL+idx*stepW+stepW/2;
+    const hPaid=Math.round((m.paid/maxVal)*plotH);
+    const hDue=Math.round((m.due/maxVal)*plotH);
+    const yPaid=padT+plotH-hPaid;
+    const yDue=padT+plotH-hDue;
+    return `<g>
+      <rect x="${cx-bw-2}" y="${yDue}" width="${bw}" height="${hDue}" rx="4" fill="currentColor" opacity="0.22"></rect>
+      <rect x="${cx+2}" y="${yPaid}" width="${bw}" height="${hPaid}" rx="4" fill="#e8630a"></rect>
+      <text x="${cx}" y="${h-10}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.75">${esc(m.lbl)}</text>
+    </g>`;
+  }).join('');
+  return `<div class="box"><b>مقارنة الاستحقاق والتحصيل (آخر 6 أشهر — ${esc(cur)})</b>
+  <div class="chart-wrap"><svg viewBox="0 0 ${w} ${h}" width="100%" height="190" role="img" aria-label="مخطط التحصيل الشهري">${bars}</svg></div>
+  <div class="chart-leg"><span><i style="background:#e8630a"></i>المحصّل فعلياً</span><span><i style="background:currentColor;opacity:.25"></i>المستحق المجدول</span></div></div>`;
+}
+
+const tabs=[
+  ['home','الرئيسية'],
+  ['tenants','المستأجرون'],
+  ['units','الوحدات'],
+  ['contracts','العقود'],
+  ['pay','الدفعات'],
+  ['stmt','كشف حساب'],
+  ['dec','إقرارات وإخلاء'],
+  ['rep','التقارير'],
+  ['set','النسخ والسجل']
+];
+
+function route(){
+  applyLayoutClass();
+  const h=(location.hash||'#home').slice(1);
+  const v=tabs.find(t=>t[0]==h)?h:'home';
+  $('#nav').innerHTML=tabs.map(t=>`<a href="#${t[0]}" class="${t[0]==v?'on':''}">${t[1]}</a>`).join('')+modeBtnHtml()+syncPill();
+  $('#app').innerHTML=views[v]();
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+const go=()=>{save();route()};
+const val=n=>(document.getElementById(n)?.value||'').trim();
+const opt=(a,f,sel)=>a.map(x=>`<option value="${x.id}" ${x.id==sel?'selected':''}>${esc(f(x))}</option>`).join('');
+
+const views={
+home(){
+  const od=db.tenants.map(t=>({t,o:overdue(t.id)})).filter(x=>x.o.length);
+  const rented=new Set(db.contracts.filter(c=>c.active).map(c=>c.uid)).size;
+  const m=today().slice(0,7);
+  const quickField=`<div class="m-quick np">
+    <button onclick="location.hash='pay'">💵 تسجيل دفعة / سند</button>
+    <button class="s" onclick="location.hash='stmt'">📄 كشف حساب سريع</button>
+    <button class="s" onclick="location.hash='tenants'">👥 أرصدة المستأجرين</button>
+    <button class="s" onclick="${fbUser?'cloudSync()':"location.hash='set'"}">☁️ مزامنة البيانات</button>
+  </div>`;
+  const odTable=`<div class="box"><b>مستأجرون متأخرون</b><div class="tw desk-tw"><table><tr><th>المستأجر</th><th>عدد الأقساط</th><th>أقدم استحقاق</th><th>المتأخر</th><th class="np">إجراء</th></tr>
+  ${od.map(x=>`<tr><td>${esc(x.t.name)}</td><td>${x.o.length}</td><td>${x.o[0].date}</td><td class="bad">${money(x.o.reduce((s,d)=>s+d.rest,0),tc(x.t.id))}</td><td class="np"><button class="ib" title="واتساب الرصيد" onclick="quickBalWA(${x.t.id})">📲</button><button class="ib" title="كشف حساب" onclick="location.hash='stmt';sel=${x.t.id};route()">📄</button></td></tr>`).join('')||'<tr><td colspan="5" class="mu">لا متأخرات</td></tr>'}</table></div>
+  <div class="m-cards">${od.map(x=>{const amt=x.o.reduce((s,d)=>s+d.rest,0);return `<div class="m-card"><div class="m-card-top"><b>${esc(x.t.name)}</b><b class="bad">${money(amt,tc(x.t.id))}</b></div><div class="m-card-meta">${x.o.length} قسط متأخر • أقدم استحقاق: ${x.o[0].date}</div><div class="m-actions np"><button class="sm" onclick="quickBalWA(${x.t.id})">📲 واتساب</button><button class="sm s" onclick="location.hash='stmt';sel=${x.t.id};route()">📄 كشف</button><button class="sm s" onclick="location.hash='pay'">💵 دفعة</button></div></div>`}).join('')||'<div class="mu">لا متأخرات</div>'}</div></div>`;
+  return `<h2>لوحة التحكم</h2>${quickField}<div class="cards">
+  <div class="card"><span>إجمالي المستحق على المستأجرين</span><b>${perCur(c=>db.tenants.filter(t=>tc(t.id)==c).reduce((a,t)=>a+Math.max(0,bal(t.id)),0))}</b></div>
+  <div class="card"><span>متأخرات حالّة</span><b class="bad">${perCur(c=>od.filter(x=>tc(x.t.id)==c).reduce((a,x)=>a+x.o.reduce((s,d)=>s+d.rest,0),0))}</b></div>
+  <div class="card"><span>المحصّل هذا الشهر</span><b class="ok">${perCur(c=>livePay().filter(p=>p.date.startsWith(m)&&tc(p.tid)==c).reduce((a,p)=>a+Number(p.amt||0),0))}</b></div>
+  <div class="card"><span>وحدات مؤجرة / الكل</span><b>${rented} / ${db.units.length}</b></div></div>
+  <div class="desk-grid">${odTable}${collectionChartSvg()}</div>
+  ${db.tenants.length?'':'<div class="box mu">ابدأ بإضافة الوحدات ثم المستأجرين ثم إنشاء عقد؛ تُولَّد الاستحقاقات تلقائياً.</div>'}`;
+},
+tenants(){
+  return `<h2>المستأجرون</h2><div class="box np"><div class="f">
+  <div><label>الاسم</label><input id="tn"></div><div><label>الهاتف</label><input id="tp"></div><div><label>رقم الهوية</label><input id="ti"></div><div><label>العنوان</label><input id="ta"></div><div><label>ملاحظات</label><input id="tm"></div><div><label>عملة المستأجر</label><select id="tcr">${db.curs.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+  <button onclick="addTenant()">إضافة</button></div></div>
+  <div class="box tw desk-tw"><table><tr><th>الاسم</th><th>الهاتف</th><th>الهوية</th><th>الرصيد</th><th class="np"></th></tr>
+  ${db.tenants.map(t=>`<tr><td>${esc(t.name)}${t.off?' <span class="tag">موقوف</span>':''}</td><td>${esc(t.phone)}</td><td>${esc(t.nid)}</td><td class="${bal(t.id)>0.005?'bad':'ok'}">${money(bal(t.id),tc(t.id))}</td><td class="np">${tAct(t)}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">لا مستأجرين</td></tr>'}</table></div>
+  <div class="box m-cards">${db.tenants.map(t=>{const b=bal(t.id);const lp=lastPayIdForTenant(t.id);return `<div class="m-card"><div class="m-card-top"><b>${esc(t.name)}${t.off?' <span class="tag">موقوف</span>':''}</b><b class="${b>0.005?'bad':'ok'}">${money(b,tc(t.id))}</b></div><div class="m-card-meta">${esc(t.phone||'-')}${t.nid?' • هوية: '+esc(t.nid):''}</div><div class="m-actions np"><button class="sm" onclick="quickBalWA(${t.id})">📲 واتساب</button><button class="sm s" onclick="location.hash='stmt';sel=${t.id};route()">📄 كشف</button>${lp?`<button class="sm s" onclick="receipt(${lp})">🖨️ آخر سند</button>`:''}<button class="sm s" onclick="editTenant(${t.id})">✏️</button></div></div>`}).join('')||'<div class="mu">لا مستأجرين</div>'}</div>`;
+},
+units(){
+  return `<h2>الوحدات</h2><div class="box np"><div class="f">
+  <div><label>رمز/اسم الوحدة</label><input id="un"></div><div><label>العقار</label><input id="up"></div><div><label>النوع</label><input id="ut" placeholder="شقة، محل..."></div><div><label>الإيجار الشهري</label><input id="ur" type="number" min="0"></div><div><label>العملة</label><select id="uc">${db.curs.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+  <button onclick="addUnit()">إضافة</button></div></div>
+  <div class="box tw"><table><tr><th>الوحدة</th><th>العقار</th><th>النوع</th><th>الإيجار</th><th>الحالة</th><th class="np"></th></tr>
+  ${db.units.map(u=>{const c=db.contracts.find(c=>c.uid==u.id&&c.active);return `<tr><td>${esc(u.name)}</td><td>${esc(u.prop)}</td><td>${esc(u.type)}</td><td>${money(u.rent,u.cur)}</td><td>${c?`<span class="tag">مؤجرة: ${esc(T(c.tid)?.name)}</span>`:'<span class="tag">شاغرة</span>'}</td><td class="np">${uAct(u)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mu">لا وحدات</td></tr>'}</table></div>`;
+},
+contracts(){
+  const free=db.units.filter(u=>!db.contracts.some(c=>c.uid==u.id&&c.active));
+  return `<h2>العقود</h2><div class="box np"><div class="f">
+  <div><label>المستأجر</label><select id="ct">${opt(db.tenants.filter(t=>!t.off),t=>t.name)}</select></div>
+  <div><label>الوحدة الشاغرة</label><select id="cu" onchange="syncUnitRent()">${opt(free,u=>u.name+' - '+u.prop)}</select></div>
+  <div><label>بداية العقد</label><input id="cs" type="date" value="${today()}"></div>
+  <div><label>المدة (أشهر)</label><input id="cm" type="number" min="1" value="12"></div>
+  <div><label>الإيجار الشهري</label><input id="cr" type="number" min="0" value="${free[0]?.rent||''}"></div>
+  <div><label>وصف العين (غرف، صالة...)</label><input id="cd" placeholder="غرفتين، وصالة، وحمام، ومطبخ"></div><div><label>الإشعار قبل الإخلاء (يوم)</label><input id="cn" type="number" value="30"></div><button onclick="addContract()">إنشاء العقد وتوليد الاستحقاقات</button></div></div>
+  <div class="box tw"><table><tr><th>المستأجر</th><th>الوحدة</th><th>من</th><th>إلى</th><th>الإيجار</th><th>الحالة</th><th class="np"></th></tr>
+  ${db.contracts.map(c=>`<tr><td>${esc(T(c.tid)?.name)}</td><td>${esc(U(c.uid)?.name)}</td><td>${c.start}</td><td>${contractEnd(c.start,c.months)}</td><td>${money(c.rent,tc(c.tid))}</td><td>${c.active?'ساري':'منتهٍ/مُخلى'}</td><td class="np">${cAct(c)}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">لا عقود</td></tr>'}</table></div>`;
+},
+pay(){
+  return `<h2>الدفعات وسندات القبض</h2><div class="box np"><div class="f">
+  <div><label>المستأجر</label><select id="pt">${opt(db.tenants.filter(t=>!t.off),t=>t.name)}</select></div>
+  <div><label>المبلغ</label><input id="pa" type="number" min="0" step="any"></div><div><label>عملة الدفع</label><select id="pc"><option value="">عملة المستأجر</option>${db.curs.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><div><label>سعر الصرف إن اختلفت العملة (1 عملة الدفع = كم عملة المستأجر)</label><input id="pr" type="number" min="0" step="any"></div>
+  <div><label>التاريخ</label><input id="pd" type="date" value="${today()}"></div>
+  <div><label>الطريقة</label><select id="pm"><option>نقداً</option><option>تحويل</option><option>شيك</option></select></div>
+  <div><label>بيان</label><input id="pn"></div><div><label>نموذج الطباعة</label><select onchange="db.tpl=this.value;save()">${TPL.map(x=>`<option value="${x[0]}" ${x[0]==(db.tpl||'dark')?'selected':''}>${x[1]}</option>`).join('')}</select></div><button onclick="addPay()">تسجيل الدفعة</button></div></div>
+  <div class="box tw desk-tw"><table><tr><th>رقم</th><th>التاريخ</th><th>المستأجر</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th class="np"></th></tr>
+  ${db.payments.slice().reverse().map(p=>`<tr class="${p.rev?'mu':''}"><td>${p.no}</td><td>${p.date}</td><td>${esc(T(p.tid)?.name)}</td><td>${money(p.amt,tc(p.tid))}${p.oc?`<br><small class="mu">(${p.oa} ${esc(p.oc)} × ${p.rate})</small>`:''}</td><td>${esc(p.method)}</td><td>${p.rev?'معكوسة: '+esc(p.rev):'معتمدة'}</td><td class="np">${pAct(p)}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">لا دفعات</td></tr>'}</table></div>
+  <div class="box m-cards">${db.payments.slice().reverse().map(p=>`<div class="m-card"><div class="m-card-top"><b>سند #${p.no} • ${esc(T(p.tid)?.name)}</b><b>${money(p.amt,tc(p.tid))}</b></div><div class="m-card-meta">${p.date} • ${esc(p.method)} • ${p.rev?'معكوسة':'معتمدة'}</div><div class="m-actions np"><button class="sm" onclick="receipt(${p.id})">🖨️ سند / واتساب</button><button class="sm s" onclick="editPay(${p.id})">✏️</button>${p.rev?`<button class="sm s" onclick="restorePay(${p.id})">▶️</button>`:`<button class="sm s" onclick="revPay(${p.id})">⏸️</button>`}</div></div>`).join('')||'<div class="mu">لا دفعات</div>'}</div>`;
+},
+stmt(){return stmtView()},
+dec(){return decView()},
+rep(){
+  const from=repFrom||today().slice(0,8)+'01',to=repTo||today();
+  const ps=livePay().filter(p=>p.date>=from&&p.date<=to);
+  return `<h2>التقارير</h2><div class="box np f"><div><label>من</label><input type="date" value="${from}" onchange="repFrom=this.value;route()"></div><div><label>إلى</label><input type="date" value="${to}" onchange="repTo=this.value;route()"></div><button onclick="csv()">تصدير CSV (إكسل)</button><button class="s" onclick="print()">طباعة</button></div>
+  <div class="box"><b>التحصيل: ${db.curs.map(c=>money(ps.filter(p=>tc(p.tid)==c).reduce((a,p)=>a+Number(p.amt||0),0),c)).join(' | ')}</b><div class="tw"><table><tr><th>التاريخ</th><th>سند</th><th>المستأجر</th><th>المبلغ</th></tr>${ps.map(p=>`<tr><td>${p.date}</td><td>${p.no}</td><td>${esc(T(p.tid)?.name)}</td><td>${money(p.amt,tc(p.tid))}</td></tr>`).join('')||'<tr><td colspan="4" class="mu">لا دفعات في الفترة</td></tr>'}</table></div></div>
+  <div class="box"><b>أرصدة المستأجرين</b><div class="tw"><table><tr><th>المستأجر</th><th>المستحق</th><th>المدفوع</th><th>الرصيد</th></tr>${db.tenants.map(t=>`<tr><td>${esc(t.name)}</td><td>${money(dueBy(t.id),tc(t.id))}</td><td>${money(paidBy(t.id),tc(t.id))}</td><td>${money(bal(t.id),tc(t.id))}</td></tr>`).join('')}</table></div></div>`;
+},
+set(){
+  return `<h2>النسخ والسجل</h2>${cloudBox()}<div class="box np f"><div><label>اسم المؤجر (للعقود)</label><input id="ln" value="${esc(db.ll.name)}"></div><div><label>رقم بطاقة المؤجر</label><input id="li" value="${esc(db.ll.nid)}"></div><div><label>مدينة العقار</label><input id="lc" value="${esc(db.ll.city)}"></div><div><label>رمز الدولة لواتساب (967 لليمن)</label><input id="lcc" value="${esc(db.cc||'967')}"></div><button onclick="db.ll={name:val('ln'),nid:val('li'),city:val('lc')};db.cc=val('lcc').replace(/\\D/g,'')||'967';go()">حفظ بيانات المؤجر</button></div><div class="box np f"><div><label>العملات (مفصولة بفاصلة، الأولى افتراضية)</label><input id="cu2" value="${esc(db.curs.join('، '))}"></div><button onclick="saveCurs()">حفظ العملات</button>
+  <button class="s" onclick="backup()">نسخة احتياطية</button><div><label>استعادة نسخة</label><input type="file" accept=".json" onchange="restore(this.files[0])"></div></div>
+  <div class="box"><b>سجل التدقيق</b><div class="tw"><table>${db.audit.map(a=>`<tr><td class="mu">${a.at.slice(0,16).replace('T',' ')}</td><td>${esc(a.t)}</td></tr>`).join('')||'<tr><td class="mu">لا عمليات</td></tr>'}</table></div></div>`;
+}
+};
+
+let sel=null,repFrom='',repTo='';
+function syncUnitRent(){
+  const u=U(+val('cu'));
+  const cr=document.getElementById('cr');
+  if(u&&cr)cr.value=u.rent||'';
+}
+function addTenant(){const n=val('tn');if(!n)return alert('الاسم مطلوب');db.tenants.push({id:id(),name:n,phone:val('tp'),nid:val('ti'),addr:val('ta'),note:val('tm'),cur:val('tcr')||db.curs[0]});log('إضافة مستأجر: '+n);go()}
+function addUnit(){const n=val('un');if(!n)return alert('اسم الوحدة مطلوب');db.units.push({id:id(),name:n,prop:val('up'),type:val('ut'),rent:+val('ur')||0,cur:val('uc')||db.curs[0]});log('إضافة وحدة: '+n);go()}
+function addContract(){
+  const tid=+val('ct'),uid=+val('cu'),m=+val('cm'),r=+val('cr'),s=val('cs');
+  if(!tid||!uid)return alert('اختر المستأجر ووحدة شاغرة');
+  if(!(m>0)||!(r>0)||!s)return alert('أكمل المدة والإيجار والتاريخ');
+  if(U(uid).cur&&U(uid).cur!=tc(tid)&&!confirm('عملة الوحدة ('+U(uid).cur+') تختلف عن عملة المستأجر ('+tc(tid)+'). سيُنشأ العقد بعملة المستأجر. المتابعة؟'))return;
+  const cid=id();
+  db.contracts.push({id:cid,tid,uid,start:s,months:m,rent:r,active:true,desc:val('cd'),nd:+val('cn')||30,cdate:today()});
+  for(let i=0;i<m;i++)db.dues.push({id:id(),cid,tid,date:addM(s,i),amt:r,txt:`إيجار ${U(uid).name} - قسط ${i+1} من ${m}`});
+  log(`عقد جديد: ${T(tid).name} / ${U(uid).name} / ${m} شهر`);
+  go();
+}
+function endContract(c){
+  const k=db.contracts.find(x=>x.id==c);
+  const d=prompt('تاريخ الإخلاء (YYYY-MM-DD)',today());
+  if(!d)return;
+  const dt=new Date(d+'T00:00:00');
+  if(isNaN(dt))return alert('تاريخ غير صالح');
+  const normD=dt.toLocaleDateString('sv');
+  const n=db.dues.filter(x=>x.cid==c&&x.date>normD).length;
+  if(!confirm(`سيُلغى ${n} استحقاق لاحق لتاريخ الإخلاء. المتابعة؟`))return;
+  db.dues=db.dues.filter(x=>!(x.cid==c&&x.date>normD));
+  k.active=false;k.ended=normD;
+  log(`إخلاء عقد ${T(k.tid).name} بتاريخ ${normD}`);
+  go();
+}
+function addPay(){
+  const tid=+val('pt'),a0=+val('pa');
+  if(!tid||!(a0>0))return alert('اختر المستأجر وأدخل مبلغاً صحيحاً');
+  const pc=val('pc'),tcn=tc(tid);
+  let a=a0,x={};
+  if(pc&&pc!=tcn){
+    const r=+val('pr');
+    if(!(r>0))return alert('أدخل سعر الصرف: 1 '+pc+' = كم '+tcn);
+    a=Math.round(a0*r*100)/100;
+    x={oa:a0,oc:pc,rate:r};
+  }
+  const maxNo=db.payments.reduce((m,p)=>Math.max(m,Number(p.no)||0),0);
+  const no=maxNo+1;
+  const payId=id();
+  db.payments.push({id:payId,no,tid,amt:a,...x,date:val('pd')||today(),method:val('pm'),note:val('pn')});
+  log(`سند قبض ${no}: ${T(tid).name} ${a}`);
+  save();
+  receipt(payId);
+  route();
+}
+function revPay(i){
+  const r=prompt('سبب العكس (إلزامي)');
+  if(!r||!r.trim())return;
+  const p=db.payments.find(x=>x.id==i);
+  p.rev=r.trim();
+  log(`عكس سند ${p.no}: ${r}`);
+  go();
+}
+function csv(){
+  const from=repFrom||today().slice(0,8)+'01',to=repTo||today();
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const rows=[['سند','التاريخ','المستأجر','المبلغ','العملة','الطريقة'],...livePay().filter(p=>p.date>=from&&p.date<=to).map(p=>[p.no,p.date,T(p.tid)?.name,p.amt,tc(p.tid),p.method])];
+  dl('\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n'),'collections.csv','text/csv;charset=utf-8');
+}
+function dl(txt,name,type){
+  const url=URL.createObjectURL(new Blob([txt],{type}));
+  const a=document.createElement('a');
+  a.href=url;a.download=name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
+const TPL=[
+  ['dark','البطاقة الداكنة الفاخرة'],
+  ['ticket','تذكرة الدفع الرقمية'],
+  ['a4','الرسمي A4'],
+  ['wa','للمشاركة عبر واتساب'],
+  ['thermal','طباعة حرارية']
+];
+
+function words(n){
+  n=Math.floor(Math.abs(n));
+  if(!n)return 'صفر';
+  const o=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+  const t=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+  const h=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+  const g=x=>{
+    const r=[];
+    if(x>=100)r.push(h[Math.floor(x/100)]);
+    x%=100;
+    if(x){
+      if(x<20)r.push(o[x]);
+      else{const u=x%10;if(u)r.push(o[u]);r.push(t[Math.floor(x/10)])}
+    }
+    return r.join(' و');
+  };
+  const sc=[0,['ألف','ألفان','آلاف'],['مليون','مليونان','ملايين'],['مليار','ملياران','مليارات']];
+  const P=[];let i=0;
+  while(n>0&&i<4){
+    const x=n%1000;n=Math.floor(n/1000);
+    if(x){
+      if(!i)P.unshift(g(x));
+      else{const s=sc[i];P.unshift(x==1?s[0]:x==2?s[1]:g(x)+' '+(x<=10?s[2]:s[0]))}
+    }
+    i++;
+  }
+  return P.join(' و');
+}
+const wordsAmt=(a,c)=>words(a)+' '+(c||db.curs[0])+(a%1?' وكسور':'')+' فقط لا غير';
+
+function receipt(i){
+  const p=db.payments.find(x=>x.id==i);
+  if(!p)return;
+  const t=T(p.tid)||{},k=db.tpl||'dark';
+  const no=String(p.no).padStart(4,'0'),am=Number(p.amt).toLocaleString('en-US',{maximumFractionDigits:2}),cur=esc(tc(p.tid));
+  const body=`<div class="sh"><div class="hd"><div><h1>سند قبض</h1><em>RECEIPT VOUCHER</em>${db.ll&&db.ll.name?`<div style="font-size:13px;margin-top:4px">${esc(db.ll.name)}</div>`:''}</div><div>رقم السند: <b>#${no}</b><br>التاريخ: ${p.date}</div></div><div class="am"><span>المبلغ المستلم<br>Amount</span><strong>${am} ${cur}</strong></div><div class="r"><small>استلمنا من السيد / Received From</small><b>${esc(t.name)}</b></div><div class="r"><small>المبلغ كتابةً / Amount in Words</small><b>${esc(wordsAmt(p.amt,tc(p.tid)))}</b></div><div class="r"><small>طريقة الدفع / Payment</small><b>${esc(p.method)}${p.oc?' — مدفوع بـ '+p.oa+' '+esc(p.oc)+' بسعر صرف '+p.rate:''}</b></div><div class="r"><small>وذلك مقابل (البيان) / Being</small><b>${esc(p.note||'دفعة إيجار')}</b></div><div class="r"><small>الرصيد المتبقي على المستأجر</small><b>${money(bal(p.tid),tc(p.tid))}</b></div><div class="sg"><div>المحاسب / Accountant<i></i></div><div>المستلم / Receiver<i></i></div></div></div>`;
+  const css=`*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}body{margin:0;font:15px/1.7 Tahoma,system-ui,sans-serif;--l:#ddd;--s:#666}h1{margin:0;font-size:30px}em{font-style:normal;letter-spacing:2px;font-size:13px}.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--l);padding-bottom:12px}.r{padding:9px 0;border-bottom:1px solid var(--l)}.r small{display:block;color:var(--s);font-size:12px}.am{margin:16px 0;padding:14px;border-radius:12px;display:flex;justify-content:space-between;align-items:center}.am strong{font-size:28px}.sg{display:flex;justify-content:space-around;text-align:center;margin-top:30px}.sg i{display:block;border-top:1px dotted;margin-top:36px}.np{padding:10px;text-align:center}.np a,.np button{font:inherit;margin:0 6px;padding:6px 12px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#000;text-decoration:none;cursor:pointer}@media print{.np{display:none}}
+  .dark{background:#0b1220;color:#fff;--l:#26334a;--s:#8fa0bd}.dark .sh{width:520px;max-width:96%;margin:16px auto;border:1.5px solid #e8890a;border-radius:20px;padding:26px;background:#111a2b}.dark em,.dark .am strong{color:#fbbf24}.dark .am{background:#1c2940;border-right:6px solid #fbbf24}
+  .ticket{background:#eef2f6}.ticket .sh{width:480px;max-width:96%;margin:16px auto;background:#fff;border-radius:16px;overflow:hidden;padding:0 24px 24px}.ticket .sh:before{content:'✓ تم استلام المبلغ بنجاح';display:block;margin:0 -24px 16px;background:#16a34a;color:#fff;text-align:center;padding:12px;font-weight:700}.ticket .am{background:#f0fdf4;color:#15803d}
+  .a4 .sh{width:190mm;max-width:100%;margin:10mm auto;border:2px solid #000;padding:14mm}.a4 .am{border:2px solid #000;border-radius:0}
+  .wa{background:#e5ddd5}.wa .sh{width:400px;max-width:96%;margin:16px auto;background:#fff;border-radius:18px;padding:22px;border-top:8px solid #25d366}.wa .am{background:#dcf8c6}
+  .thermal .sh{width:76mm;margin:0 auto;padding:4mm;font:12px/1.5 monospace;border-bottom:1px dashed #000}.thermal h1{font-size:20px}.thermal .am{padding:6px 0;border-top:1px dashed #000;border-bottom:1px dashed #000;border-radius:0}.thermal .am strong{font-size:18px}.thermal .sg{margin-top:16px}
+  @page{size:${k=='thermal'?'80mm auto':'A4'};margin:${k=='thermal'?'0':'5mm'}}`;
+  const share=`*سند قبض رقم ${no}*\nالتاريخ: ${p.date}\nاستلمنا من: ${t.name||''}\nالمبلغ: *${am} ${tc(p.tid)}*\n(${wordsAmt(p.amt,tc(p.tid))})\nطريقة الدفع: ${p.method}\nالبيان: ${p.note||'دفعة إيجار'}\nالرصيد المتبقي: ${Number(bal(p.tid)).toLocaleString('en-US')} ${tc(p.tid)}\n${(db.ll&&db.ll.name)||''}`;
+  const w=open('','_blank');
+  if(!w)return alert('اسمح بالنوافذ المنبثقة للطباعة');
+  w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>سند ${no}</title><style>${css}</style><body class="${k}"><div class="np"><button onclick="print()">🖨️ طباعة / PDF</button><a href="${waLink(t.phone,share)}" target="_blank">📲 واتساب للمستأجر</a><a href="${waLink('',share)}" target="_blank">↗️ واتساب (اختيار جهة)</a><button onclick="shareImg()">🖼️ مشاركة كصورة</button></div>${body}<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><script>async function shareImg(){if(typeof html2canvas==='undefined'){alert('ميزة تصدير الصورة تتطلب اتصالاً بالإنترنت لتحميل أداة التصوير، يمكنك استخدام زر الطباعة / حفظ PDF بدلاً من ذلك.');return}try{const c=await html2canvas(document.querySelector('.sh'),{scale:2,backgroundColor:null});const b=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([b],'receipt-${no}.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);alert('نُزّلت الصورة، أرفقها في واتساب')}}catch(e){alert('تعذر إنشاء الصورة: '+e.message)}}<\/script></body></html>`);
+  w.document.close();
+}
+
+function printContract(cid){
+  const c=db.contracts.find(x=>x.id==cid),t=T(c.tid)||{},u=U(c.uid)||{},L=db.ll||{};
+  const d=(v,n=28)=>v?`<b>${esc(v)}</b>`:'.'.repeat(n);
+  const fd=s=>s.split('-').reverse().join('/');
+  const end=contractEnd(c.start,c.months);
+  const cd=c.cdate||today();
+  const dayTxt=new Date(cd+'T00:00:00').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const dur=c.months==12?'سنة واحدة فقط':c.months%12==0?(c.months/12)+' سنوات':c.months+' شهراً';
+  const rent=Number(c.rent).toLocaleString('en-US'),cur=esc(tc(c.tid)),city=d(L.city,10);
+  const retro=c.start<cd?'، مع الإقرار بأن هذا العقد ينظم العلاقة الإيجارية بأثر رجعي للفترة التي بدأت فعلياً من تاريخ '+fd(c.start)+'م':'';
+  const html=`<html dir="rtl"><meta charset="utf-8"><title>عقد إيجار</title><style>body{font:16px/1.9 'Traditional Arabic',Tahoma,serif;margin:0;padding:18mm 20mm;color:#000}h1{text-align:center;margin:4px 0}h3{margin:12px 0 0}p{margin:0;text-align:justify}table{width:100%;margin-top:18px;text-align:center}td{width:50%;vertical-align:top}.np{text-align:center;padding:8px}@page{size:A4;margin:0}@media print{.np{display:none}}</style><body><div class="np"><button onclick="print()">طباعة / حفظ PDF</button></div>
+  <p style="text-align:center">بسم الله الرحمن الرحيم</p><h1>عقد إيجار شقة سكنية</h1>
+  <h3>أطراف العقد:</h3><p>إنه في يوم ${dayTxt}م، وبمدينة ${city}، جرى الاتفاق والتراضي بنية سليمة وأهلية قانونية وشرعية معتبرة بين كلٍّ من:</p>
+  <p>أولاً: الطرف الأول (المؤجر): السيد/ ${d(L.name,40)} يحمل بطاقة شخصية رقم: (${d(L.nid,20)}) صادرة من: ........................ وتاريخها: / / 20م.</p>
+  <p>ثانياً: الطرف الثاني (المستأجر): السيد/ ${d(t.name,40)} يحمل بطاقة شخصية رقم: (${d(t.nid,20)}) صادرة من: ........................ وتاريخها: / / 20م.</p>
+  <p><b>المقدمة:</b> حيث أن الطرف الأول يمتلك العين المؤجرة الموضحة أدناه، ورغب الطرف الثاني في استئجارها للسكن العائلي، فقد اتفق الطرفان على إبرام هذا العقد وتوثيقه${retro}.</p>
+  <h3>المادة الأولى: موضوع العقد ووصف العين</h3><p>أجر الطرف الأول بموجب هذا العقد للطرف الثاني الشقة السكنية (${d(u.name,10)}) الواقعة في مدينة ${city}، (اسم العمارة/الحارة: ${d(u.prop,24)})، والمكونة من (${d(c.desc,30)})، وذلك لاستخدامها للسكن العائلي «فقط»، ويحظر تماماً تحويلها لنشاط تجاري أو مكتب أو ورشة أو أي غرض آخر غير السكن.</p>
+  <h3>المادة الثانية: مدة الإيجار</h3><p>حدد الطرفان مدة هذا العقد بـ <b>${dur}</b>، تبدأ من تاريخ <b>${fd(c.start)}م</b> وتنتهي في تاريخ <b>${fd(end)}م</b>، وهي مدة قاطعة غير قابلة للتجديد التلقائي إلا باتفاق خطي جديد بين الطرفين قبل انتهاء المدة.</p>
+  <h3>المادة الثالثة: القيمة الإيجارية ونظام الدفع</h3><p>1. القيمة الإيجارية المتفق عليها هي (<b>${rent} ${cur}</b>) فقط لا غير (${esc(words(c.rent))} ${cur}) شهرياً.<br>2. يلتزم الطرف الثاني بدفع الإيجار الشهري في بداية كل شهر ميلادي (نقداً أو عبر تحويل يحدد لاحقاً).<br>3. يقر الطرفان بعدم وجود أي مبالغ مدفوعة مقدماً لهذا العقد، وأن السداد يتم شهرياً.</p>
+  <h3>المادة الرابعة: التزامات الطرف الثاني (المستأجر)</h3><p>1. يلتزم المستأجر بسداد فواتير استهلاك الكهرباء والمياه وأي رسوم حكومية تتعلق بالعين بانتظام للجهات المعنية.<br>2. المحافظة على سلامة العين المؤجرة ومحتوياتها الثابتة، وعدم إحداث أي تغيير أو تعديلات إنشائية أو ديكورية إلا بموافقة خطية مسبقة من المؤجر.<br>3. حظر التنازل: يمنع منعاً باتاً على المستأجر التأجير من الباطن أو التنازل عن العين للغير كلياً أو جزئياً.<br>4. في حال الرغبة في ترك العين، يلتزم المستأجر بإشعار المؤجر قبل (${c.nd||30} يوماً) من تاريخ الإخلاء.</p>
+  <h3>المادة الخامسة: حقوق المؤجر وشروط الفسخ والجزاءات</h3><p>يحق للطرف الأول فسخ العقد واستعادة العين في الحالات التالية:<br>1. تأخر الطرف الثاني عن سداد الإيجار الشهري في موعده، أو إساءة استخدام العين، أو تغيير غرض السكن.<br>2. في حال احتياج المؤجر للعين لاستخدامه الشخصي، مع إشعار المستأجر قبل (60 يوماً) من تاريخ الإخلاء.<br>3. الشرط الجزائي: في حال انتهاء العقد أو فسخه ورفض المستأجر الإخلاء، فإنه يلتزم بدفع الإيجار الشهري مضاعفاً عن كل شهر تأخير اعتباراً من تاريخ إشعاره، بالإضافة إلى تحمله كافة الأغرام والخسائر القانونية والقضائية التي قد يتكبدها المؤجر أمام الجهات المختصة لاستعادة حقه.</p>
+  <h3>المادة السادسة: الإخلاء والتحسينات</h3><p>عند انتهاء العلاقة الإيجارية، يلتزم الطرف الثاني بتسليم الشقة بالحالة التي استلمها عليها، كما يلتزم برفع كافة ما يخصه من أثاث أو «تخشيبة» أو ديكورات أضافها، وذلك على نفقته الخاصة ودون حق له بمطالبة الطرف الأول بأي تعويضات مالية عن تلك التحسينات أو الإضافات.</p>
+  <h3>المادة السابعة: أحكام ختامية</h3><p>1. يقر الطرفان بأهليتهما ورضاهما التام بكافة بنود هذا العقد والعمل بما جاء فيه.<br>2. حرر هذا العقد من نسختين أصليتين، بيد كل طرف نسخة للعمل بموجبها عند اللزوم والمصادقة عليها بأدناه.</p>
+  <h3 style="text-align:center">قسم المصادقة والتوقيعات</h3>
+  <table><tr><td><b>الطرف الأول (المؤجر)</b><br>الاسم: ${d(L.name,26)}<br>التوقيع: ...................<br>الإبهام:</td><td><b>الطرف الثاني (المستأجر)</b><br>الاسم: ${d(t.name,26)}<br>التوقيع: ...................<br>الإبهام:</td></tr></table>
+  <p><b>شهود الحال:</b><br>1. شاهد حال أول: ........................ التوقيع: ................<br>2. شاهد حال ثاني: ........................ التوقيع: ................</p><p style="text-align:center">والله خير الشاهدين،،</p></body></html>`;
+  const w=open('','_blank');
+  if(!w)return alert('اسمح بالنوافذ المنبثقة للطباعة');
+  w.document.write(html);
+  w.document.close();
+}
+
+let D={maint:true,util:true,pen:true,rel:'n',fin:'a',mech:'lump'};
+const fdt=s=>s?s.split('-').reverse().join('/'):'';
+function decSet(t){
+  t=+t;
+  if(!t){D={...D,tid:0};return route()}
+  const c=db.contracts.find(x=>x.tid==t&&x.active),od=overdue(t),arr=od.reduce((a,x)=>a+x.rest,0);
+  const ev=c?contractEnd(c.start,c.months):'';
+  D={...D,tid:t,uid:c?c.uid:'',rel:c?'c':'n',cno:c?c.id:'',start:c?c.start:'',desc:c?c.desc||'':'',rent:c?c.rent:'',addr:T(t)?.addr||'',fin:arr>0.005?'a':'p',arr:arr||'',af:od.length?od[0].date:'',at:od.length?od[od.length-1].date:'',ev};
+  route();
+}
+function decView(){
+  db.docs=db.docs||[];
+  const fi=(k,l,t='text')=>`<div><label>${l}</label><input type='${t}' value='${esc(D[k]??'')}' oninput='D.${k}=this.value'></div>`;
+  const fs=(k,l,o)=>`<div><label>${l}</label><select onchange='D.${k}=this.value;route()'>${o.map(x=>`<option value='${x[0]}' ${D[k]==x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>`;
+  const fc=(k,l)=>`<label style='display:flex;gap:8px;align-items:center;color:var(--tx)'><input type='checkbox' style='width:auto' ${D[k]?'checked':''} onchange='D.${k}=this.checked;route()'>${l}</label>`;
+  const a=D.fin=='a';
+  return `<h2>إقرارات وإخلاء</h2><div class='box np'><div class='f'><div><label>المستأجر</label><select onchange='decSet(this.value)'><option value=''>— اختر —</option>${opt(db.tenants,t=>t.name,D.tid)}</select></div></div>
+  ${D.tid?`<div class='f' style='margin-top:10px'>${fs('rel','العلاقة الإيجارية',[['c','يوجد عقد مكتوب ساري'],['n','لا يوجد عقد (اتفاق شفهي / إشغال فعلي)']])}${D.rel=='c'?fi('cno','رقم العقد'):''}${fi('start','تاريخ بدء الانتفاع','date')}<div><label>الوحدة</label><select onchange='D.uid=+this.value;if(!D.rent&&U(D.uid))D.rent=U(D.uid).rent;route()'><option value=''>—</option>${opt(db.units,u=>u.name+' - '+u.prop,D.uid)}</select></div>${fi('desc','وصف العين (غرف، صالة...)')}${fi('rent','الإيجار الشهري الحالي','number')}${fi('addr','عنوان السكن الحالي')}</div>
+  <div class='f' style='margin-top:10px'>${fs('fin','الذمة المالية',[['a','يوجد متأخرات مستحقة'],['p','مسدد بالكامل']])}${a?fi('arr','إجمالي المتأخرات','number')+fi('af','فترة المتأخرات: من','date')+fi('at','إلى','date')+fs('mech','آلية السداد',[['lump','دفعة واحدة'],['inst','جدول أقساط']])+fi('dl','موعد أقصى للسداد','date'):fi('pu','مسدد حتى تاريخ','date')}</div>
+  <div class='f' style='margin-top:10px'>${fi('ev','الموعد النهائي للإخلاء والتسليم','date')}${fc('pen','شرط مضاعفة الأجرة عند التأخر عن الإخلاء')}${fc('maint','بند الصيانة وتحمل التلفيات')}${fc('util','بند فواتير الكهرباء والماء')}</div>
+  <p><button onclick='issueDecl()'>إصدار وطباعة الإقرار</button></p>`:`<p class='mu'>اختر مستأجراً لتُعبَّأ بياناته تلقائياً من النظام.</p>`}</div>
+  <div class='box tw'><b>الإقرارات الصادرة</b><table><tr><th>رقم</th><th>التاريخ</th><th>المستأجر</th><th>الإخلاء</th><th class='np'></th></tr>${db.docs.slice().reverse().map(x=>`<tr><td>${x.no}</td><td>${x.date}</td><td>${esc(T(x.tid)?.name)}</td><td>${x.ev}</td><td class='np'><button class='ib' title='إعادة طباعة' onclick='declPrint(db.docs.find(d=>d.id==${x.id}))'>🖨️</button><button class='ib' title='حذف' onclick='delDecl(${x.id})'>🗑️</button></td></tr>`).join('')||`<tr><td colspan='5' class='mu'>لا إقرارات</td></tr>`}</table></div>`;
+}
+function issueDecl(){
+  db.docs=db.docs||[];
+  if(!D.tid)return alert('اختر المستأجر');
+  if(!(+D.rent>0))return alert('أدخل الإيجار الشهري');
+  if(!D.ev)return alert('أدخل موعد الإخلاء');
+  if(D.fin=='a'&&!(+D.arr>0))return alert('أدخل مبلغ المتأخرات');
+  const maxNo=db.docs.reduce((m,x)=>Math.max(m,Number(x.no)||0),0);
+  const x={...D,id:id(),no:maxNo+1,date:today()};
+  db.docs.push(x);
+  log('إصدار إقرار #'+x.no+' للمستأجر '+T(x.tid).name);
+  save();
+  declPrint(x);
+  route();
+}
+function declPrint(x){
+  if(!x)return;
+  const t=T(+x.tid)||{},u=U(+x.uid)||{},L=db.ll||{},cur=esc(tc(+x.tid)),rent=+x.rent,a=x.fin=='a';
+  const d=(v,n=26)=>v?`<b>${esc(v)}</b>`:'.'.repeat(n),m=n=>Number(n).toLocaleString('en-US'),city=d(L.city,10);
+  const ord=['أولاً','ثانياً','ثالثاً','رابعاً','خامساً'];let k=0;const H=s=>`<h3>${ord[k++]}: ${s}</h3>`;
+  const retro=x.start&&x.start<x.date?' بأثر رجعي':'';const P=[];
+  P.push(H('موضوع الإقرار')+`<p>أقر بأنني أشغل الشقة السكنية${u.name?' ('+d(u.name,6)+')':''} الكائنة في مدينة ${city}${u.prop?'، '+d(u.prop,10):''}، والمكونة من (${d(x.desc,30)})، والمخصصة للسكن العائلي فقط. وأقر بأن العلاقة الإيجارية قد بدأت فعلياً${retro} من تاريخ <b>${fdt(x.start)||'..../..../........'}م</b>${x.rel=='c'?'، بموجب العقد رقم ('+d(String(x.cno||''),8)+')، ويعد هذا الإقرار التزاماً نهائياً وقاطعاً ومكملاً للعقد في كافة الالتزامات المترتبة بذمتي تجاه المالك.':' دون عقد مكتوب، ويعد هذا الإقرار التزاماً نهائياً وقاطعاً وقائماً مقام العقد في تنظيم كافة الالتزامات المترتبة بذمتي تجاه المالك.'}</p>`);
+  P.push(H(a?'الالتزامات المالية والمديونية السابقة':'الالتزامات المالية')+`<p>1. ألتزم بدفع الإيجار الشهري المتفق عليه وقدره (<b>${m(rent)} ${cur}</b>) فقط لا غير (${esc(words(rent))} ${cur})، بانتظام في بداية كل شهر ميلادي.<br>2. ${a?`أقر بوجود مديونية متأخرة سابقة في ذمتي عن الفترة من ${d(fdt(x.af),10)} إلى ${d(fdt(x.at),10)} وقدرها (<b>${m(x.arr)} ${cur}</b>) (${esc(words(+x.arr))} ${cur})، وألتزم التزاماً قاطعاً بتصفيتها وسدادها ${x.mech=='inst'?'على أقساط وفق جدول يتفق عليه الطرفان، على أن يكتمل السداد':'كاملة دفعة واحدة'} في موعد أقصاه تاريخ: <b>${fdt(x.dl)||'.... / .... / ....'}م</b>.`:`أقر بأن ذمتي المالية مسددة بالكامل ولا توجد علي أي متأخرات حتى تاريخ <b>${fdt(x.pu)||'.... / .... / ....'}م</b>.`}</p>`);
+  if(x.maint)P.push(H('الصيانة والتحسينات (براءة الذمة الإنشائية)')+`<p>أتحمل المسؤولية الكاملة عن صيانة الشقة وإصلاح أي أضرار ناتجة عن الاستخدام، وألتزم بتسليمها بالحالة التي استلمتها عليها، مع صيانة الآتي:<br>● شبكة السباكة الداخلية والصرف الصحي والتمديدات الكهربائية والمفاتيح.<br>● سلامة الدهانات والجدران والأبواب والنوافذ والزجاج.</p>`);
+  if(x.util)P.push(H('تصفية الخدمات والمرافق')+`<p>ألتزم بسداد كافة فواتير استهلاك الكهرباء والمياه بانتظام، وأقر بأن قراءة عداد الكهرباء الحالية عند توقيع هذا الإقرار هي: (................). وألتزم بتقديم براءة ذمة نهائية من الجهات المختصة عند الإخلاء الفعلي.</p>`);
+  P.push(H(x.pen?'موعد الإخلاء والشرط الجزائي (الاتفاقي)':'موعد الإخلاء')+`<p>1. أقر بأن تاريخ <b>${fdt(x.ev)}م</b> هو الموعد النهائي والأخير والقطعي لإخلاء الشقة وتسليم المفاتيح للمالك، ولا يحق لي التمديد إلا بعقد خطي جديد.${x.pen?`<br>2. في حال التأخر عن موعد الإخلاء المحدد، يلتزم المستأجر بدفع مبلغ وقدره (<b>${m(rent*2)} ${cur}</b>) (${esc(words(rent*2))} ${cur}) - أي ما يعادل ضعف الإيجار الشهري - عن كل شهر تأخير كتعويض اتفاقي وشرط جزائي، مع تحملي لكافة الأغرام والخسائر القانونية والقضائية التي قد يضطر المالك لتكبدها لاسترداد العين.`:''}</p>`);
+  const html=`<html dir=rtl><meta charset=utf-8><title>إقرار</title><style>body{font:16px/1.85 'Traditional Arabic',Tahoma,serif;margin:0;padding:16mm 18mm;color:#000}h1{text-align:center;margin:4px 0}h3{margin:10px 0 0}p{margin:0;text-align:justify}table{width:100%;margin-top:16px;text-align:center}td{width:50%;vertical-align:top}.np{text-align:center;padding:8px}@page{size:A4;margin:0}@media print{.np{display:none}}</style><body><div class=np><button onclick='print()'>طباعة / حفظ PDF</button></div><p style='text-align:center'>بسم الله الرحمن الرحيم</p><h1>${a?'إقرار والتزام نهائي بتصفية المتأخرات والإخلاء والصيانة':'إقرار والتزام نهائي بالإخلاء والصيانة'}</h1>
+  <p>أنا الموقع أدناه: الاسم الكامل: ${d(t.name,40)} نوع الهوية: (بطاقة شخصية / جواز سفر / بطاقة عسكرية) رقمها: ${d(t.nid,20)} جهة الإصدار: ............ بتاريخ: .... / .... / ........ م عنوان السكن الحالي: ${d(x.addr,40)} أقر وأعترف وأنا بكامل أهليتي المعتبرة شرعاً وقانوناً، بصيرورة لا جهالة فيها، بالآتي:</p>${P.join('')}
+  <p style='margin-top:12px'>وعلى هذا أوقع وأبصم برضائي التام واختياري،، <b>المقر بما فيه (المستأجر):</b><br>الاسم: ${d(t.name,30)}<br>رقم الهاتف: ${d(t.phone,20)} &nbsp; التوقيع: ................... &nbsp; البصمة: ........</p>
+  <table><tr><td><b>شاهد أول</b><br>الاسم: ................<br>التوقيع: ................</td><td><b>شاهد ثاني</b><br>الاسم: ................<br>التوقيع: ................</td></tr></table><p style='text-align:center'>حرر بتاريخ ${fdt(x.date)}م — والله على ما أقول شهيد</p></body></html>`;
+  const w=open('','_blank');
+  if(!w)return alert('اسمح بالنوافذ المنبثقة للطباعة');
+  w.document.write(html);
+  w.document.close();
+}
+
+let sFrom='',sTo='';
+function sClr(){sFrom='';sTo='';route()}
+function setOpening(i){
+  const t=T(i);
+  const a=prompt('الرصيد الافتتاحي لـ '+t.name+' (موجب = على المستأجر، سالب = له، صفر = إلغاء)',t.ob||0);
+  if(a===null)return;
+  const n=parseFloat(a);
+  if(isNaN(n))return alert('أدخل رقماً صحيحاً');
+  let d=t.obd||today();
+  if(n){
+    d=prompt('تاريخ الرصيد الافتتاحي (YYYY-MM-DD)',d);
+    if(!d)return;
+    const dt=new Date(d+'T00:00:00');
+    if(isNaN(dt))return alert('تاريخ غير صالح');
+    d=dt.toLocaleDateString('sv');
+  }
+  t.ob=n;t.obd=n?d:'';
+  log('رصيد افتتاحي '+t.name+': '+n+(n?' بتاريخ '+d:' (إلغاء)'));
+  go();
+}
+function stmtView(){
+  const t=sel||(db.tenants[0]&&db.tenants[0].id);
+  sel=t;
+  if(!t)return "<h2>كشف حساب</h2><div class='box mu'>أضف مستأجراً أولاً</div>";
+  const T0=T(t),ob=+T0.ob||0,money=n=>moneyC(n,tc(t));
+  const rows=[
+    ...(ob?[{date:T0.obd||'0000-00-00',o:0,txt:'رصيد افتتاحي',dr:ob>0?ob:0,cr:ob<0?-ob:0}]:[]),
+    ...db.dues.filter(d=>d.tid==t).map(d=>({date:d.date,o:1,txt:d.txt,dr:Number(d.amt||0),cr:0})),
+    ...livePay().filter(p=>p.tid==t).map(p=>({date:p.date,o:2,txt:'سند قبض رقم '+p.no+' ('+p.method+(p.note?' - '+p.note:'')+')',dr:0,cr:Number(p.amt||0)}))
+  ].sort((a,b)=>a.date.localeCompare(b.date)||a.o-b.o);
+  const prior=sFrom?rows.filter(r=>r.date<sFrom).reduce((a,r)=>a+r.dr-r.cr,0):0;
+  const view=rows.filter(r=>(!sFrom||r.date>=sFrom)&&(!sTo||r.date<=sTo));
+  let run=prior,sd=0,sc=0;
+  const body=view.map(r=>{
+    run+=r.dr-r.cr;sd+=r.dr;sc+=r.cr;
+    return `<tr><td>${r.date=='0000-00-00'?'':r.date}</td><td>${esc(r.txt)}</td><td>${r.dr?money(r.dr):''}</td><td>${r.cr?money(r.cr):''}</td><td>${money(run)}</td></tr>`;
+  }).join('');
+  const per=sFrom||sTo?'الفترة: '+(sFrom?'من '+sFrom+' ':'')+(sTo?'إلى '+sTo:''):'كل الفترات';
+  LS={name:T0.name,phone:T0.phone,per,sd,sc,run,cur:tc(t)};
+  return `<h2>كشف حساب</h2><div class='ph'>${esc((db.ll&&db.ll.name)||'')}<br>تاريخ الطباعة: ${today()}</div><div class='box np f'><div><label>المستأجر</label><select onchange='sel=+this.value;route()'>${opt(db.tenants,x=>x.name,t)}</select></div><div><label>من تاريخ</label><input type='date' value='${sFrom}' onchange='sFrom=this.value;route()'></div><div><label>إلى تاريخ</label><input type='date' value='${sTo}' onchange='sTo=this.value;route()'></div><button onclick='print()'>طباعة / PDF</button><button class='s' onclick='sClr()'>كل الفترات</button><button class='s' onclick='setOpening(${t})'>🧮 رصيد افتتاحي</button><button class='s' onclick='stmtWA()'>📲 واتساب</button></div>
+  <div class='box'><b>${esc(T0.name)}</b> <span class='mu'>${esc(T0.phone)}</span><br><span class='mu'>${per}</span><div class='tw'><table><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr>${sFrom?`<tr><td>${sFrom}</td><td>رصيد مرحّل قبل بداية الفترة</td><td></td><td></td><td>${money(prior)}</td></tr>`:''}${body||`<tr><td colspan='5' class='mu'>لا حركات في الفترة</td></tr>`}<tr><th colspan='2'>الإجمالي</th><th>${money(sd)}</th><th>${money(sc)}</th><th></th></tr><tr><th colspan='4'>الرصيد المستحق في نهاية الفترة</th><th class='${run>0.005?'bad':'ok'}'>${money(run)}</th></tr></table></div></div>`;
+}
+
+function saveCurs(){
+  const l=val('cu2').split(/[,،]/).map(s=>s.trim()).filter(Boolean);
+  if(!l.length)return;
+  if(db.tenants.some(t=>!l.includes(t.cur)))return alert('لا يمكن حذف عملة مستخدمة عند مستأجرين');
+  db.curs=l;
+  log('تعديل العملات: '+l.join('، '));
+  go();
+}
+function backup(){
+  dl(JSON.stringify(db,null,2),'tenants-backup-'+today()+'.json','application/json');
+  log('نسخة احتياطية');
+  save();
+}
+function restore(f){
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!Array.isArray(d.tenants)||!Array.isArray(d.payments))throw 0;
+      if(!confirm('سيُستبدل كل ما في النظام بالنسخة. متابعة؟'))return;
+      normalizeDb(d);
+      log('استعادة نسخة احتياطية');
+      go();
+    }catch(e){
+      alert('ملف غير صالح');
+    }
+  };
+  r.readAsText(f);
+}
+
+// ===== مؤشر المزامنة =====
+let FB=null,fbUser=null,fbMsg='محلي فقط',fbSt='local',fbTimer=null,fbUnsub=null,fbLoggingIn=false,LS=null;
+const FBK='fb_cfg_v1';
+function syncPill(){
+  const m={local:['💾','محلي فقط'],syncing:['<span class="spin">🔄</span>','جارٍ المزامنة'],ok:['☁️✅','متزامن'],err:['☁️⚠️','خطأ مزامنة'],pend:['☁️⏳','بانتظار الرفع']}[fbSt]||['💾','محلي فقط'];
+  return `<span id='sy' class='sy ${fbSt}' title='${esc(fbMsg)}' onclick='syncClick()'>${m[0]} ${m[1]}</span>`;
+}
+function setSt(s,m){
+  fbSt=s;
+  if(m)fbMsg=m;
+  const e=document.getElementById('sy');
+  if(e)e.outerHTML=syncPill();
+}
+function syncClick(){
+  if(!fbUser){
+    if(location.hash=='#set')route();
+    else location.hash='set';
+    return;
+  }
+  cloudSync();
+}
+
+// ===== Firebase =====
+const cloudCfg=()=>{try{return JSON.parse(localStorage.getItem(FBK)||'null')}catch(e){return null}};
+const docRef=()=>FB.fs.collection('tenant_system').doc('main');
+function cloudBox(){
+  const c=cloudCfg();
+  return `<div class='box np'><b>المزامنة السحابية (Firebase)</b> <span class='tag'>${esc(fbMsg)}</span>
+  <p class='mu'>الصق إعدادات تطبيق الويب من Firebase ثم سجّل الدخول بالبريد الذي أنشأته في Authentication.</p>
+  <div class='f'><div style='grid-column:1/-1'><label>إعدادات Firebase</label><textarea id='fbc' rows='5' placeholder='const firebaseConfig = { apiKey: ..., authDomain: ..., projectId: ..., appId: ... }'>${c?esc(JSON.stringify(c)):''}</textarea></div>
+  <div><label>البريد</label><input id='fbe' type='email' value='${esc(localStorage.getItem('fb_email')||'')}'></div>
+  <div><label>كلمة المرور</label><input id='fbp' type='password'></div>
+  <button onclick='cloudLogin()'>حفظ وتسجيل الدخول</button><button class='s' onclick='cloudSync()'>🔄 مزامنة الآن</button><button class='s' onclick='cloudOut()'>خروج</button></div></div>`;
+}
+async function cloudInit(cfg){
+  if(FB)return;
+  if(!window.firebase)throw new Error('تعذر تحميل مكتبة Firebase، تحقق من الإنترنت');
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  FB={auth:firebase.auth(),fs:firebase.firestore()};
+  FB.auth.onAuthStateChanged(async u=>{
+    fbUser=u;
+    if(!u){
+      if(fbUnsub){fbUnsub();fbUnsub=null}
+      setSt('local','غير متصل: سجّل الدخول من «النسخ والسجل»');
+      return route();
+    }
+    if(fbLoggingIn)return;
+    setSt('syncing','جارٍ المزامنة...');
+    try{
+      await cloudRec();
+      attachSnap();
+      setSt('ok','متصل: '+u.email);
+    }catch(e){
+      setSt('err','خطأ مزامنة: '+(e.code||e.message));
+    }
+    route();
+  });
+}
+function attachSnap(){
+  if(fbUnsub||!FB||!fbUser)return;
+  fbUnsub=docRef().onSnapshot(sn=>{
+    if(!sn.exists||sn.metadata.hasPendingWrites)return;
+    try{
+      const r=JSON.parse(sn.data().data);
+      if((r._ts||0)>(db._ts||0)){
+        cloudApply(r);
+        setSt('ok','تحديث من جهاز آخر');
+        route();
+      }
+    }catch(e){}
+  });
+}
+async function cloudLogin(){
+  try{
+    let s=val('fbc');
+    const a=s.indexOf('{'),b=s.lastIndexOf('}');
+    if(a<0||b<a)return alert('الصق إعدادات Firebase أولاً');
+    s=s.slice(a,b+1);
+    let cfg;
+    try{cfg=JSON.parse(s)}catch(e){cfg=JSON.parse(s.replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g,'$1"$2":').replace(/,\s*}/g,'}'))}
+    if(!cfg.apiKey||!cfg.projectId)return alert('الإعدادات ناقصة (apiKey و projectId مطلوبان)');
+    localStorage.setItem(FBK,JSON.stringify(cfg));
+    localStorage.setItem('fb_email',val('fbe'));
+    setSt('syncing','جارٍ تسجيل الدخول...');
+    fbLoggingIn=true;
+    await cloudInit(cfg);
+    const cred=await FB.auth.signInWithEmailAndPassword(val('fbe'),document.getElementById('fbp').value);
+    fbUser=cred.user;
+    await cloudRec();
+    attachSnap();
+    setSt('ok','متصل: '+fbUser.email);
+    route();
+  }catch(e){
+    setSt('err','خطأ: '+(e.code||e.message));
+    alert(fbMsg);
+  }finally{
+    fbLoggingIn=false;
+  }
+}
+function cloudApply(r){
+  normalizeDb(r);
+  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+}
+async function cloudRec(){
+  const s=await docRef().get();
+  const has=db.tenants.length||db.payments.length||db.units.length||db.contracts.length;
+  if(s.exists){
+    const r=JSON.parse(s.data().data);
+    if((r._ts||0)>(db._ts||0)){
+      if(!has||confirm('توجد بيانات أحدث في السحابة.\nموافق = استخدام بيانات السحابة\nإلغاء = رفع بيانات هذا الجهاز مكانها')){
+        cloudApply(r);
+        return;
+      }
+    }else if((r._ts||0)==(db._ts||0))return;
+  }
+  await cloudPushNow(true);
+}
+async function cloudPushNow(force){
+  if(force||!db._ts)db._ts=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+  await docRef().set({data:JSON.stringify(db),ts:db._ts,by:fbUser.uid});
+}
+function cloudPush(){
+  if(!fbUser||!FB)return;
+  clearTimeout(fbTimer);
+  if(!navigator.onLine)return setSt('pend','لا يوجد اتصال: ستُرفع التعديلات عند عودته');
+  setSt('pend','تعديلات بانتظار الرفع');
+  fbTimer=setTimeout(()=>{
+    setSt('syncing','جارٍ رفع التعديلات...');
+    cloudPushNow().then(()=>setSt('ok','متصل: '+fbUser.email+' (تمت المزامنة)')).catch(e=>setSt('err','فشل الرفع: '+(e.code||e.message)));
+  },1200);
+}
+function cloudSync(){
+  if(!fbUser)return alert('سجّل الدخول أولاً');
+  setSt('syncing','جارٍ المزامنة...');
+  cloudRec().then(()=>{setSt('ok','متصل: '+fbUser.email+' (تمت المزامنة)');route()}).catch(e=>setSt('err','فشلت المزامنة: '+(e.code||e.message)));
+}
+async function cloudOut(){
+  clearTimeout(fbTimer);
+  if(fbUnsub){fbUnsub();fbUnsub=null}
+  if(FB)await FB.auth.signOut();
+  fbUser=null;
+  setSt('local','تم تسجيل الخروج (محلي فقط)');
+  route();
+}
+addEventListener('online',()=>{if(fbUser)cloudPush()});
+if(cloudCfg()&&window.firebase)cloudInit(cloudCfg()).catch(()=>{});
+
+// ===== نافذة تعديل عامة =====
+function modal(title,fields,ok){
+  const d=document.createElement('div');
+  d.className='md np';
+  d.innerHTML=`<div class='mb'><h3>${esc(title)}</h3>${fields.map(f=>`<label>${esc(f.l)}</label>${f.o?`<select id='m_${f.k}'>${f.o.map(o=>`<option ${o==f.v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id='m_${f.k}' type='${f.t||'text'}' value='${esc(f.v??'')}'>`}`).join('')}<p><button id='m_ok'>💾 حفظ</button> <button class='s' id='m_no'>إلغاء</button></p></div>`;
+  document.body.appendChild(d);
+  d.querySelector('#m_no').onclick=()=>d.remove();
+  d.querySelector('#m_ok').onclick=()=>{
+    const r={};
+    fields.forEach(f=>r[f.k]=d.querySelector('#m_'+f.k).value.trim());
+    if(ok(r)!==false)d.remove();
+  };
+}
+
+// ===== المستأجرون =====
+const tAct=t=>`<button class='ib' title='كشف حساب' onclick="location.hash='stmt';sel=${t.id};route()">📄</button><button class='ib' title='تعديل' onclick='editTenant(${t.id})'>✏️</button><button class='ib' title='رصيد افتتاحي' onclick='setOpening(${t.id})'>🧮</button><button class='ib' title='${t.off?'تفعيل':'إيقاف'}' onclick='toggleTenant(${t.id})'>${t.off?'▶️':'⏸️'}</button><button class='ib' title='حذف' onclick='delTenant(${t.id})'>🗑️</button>`;
+function editTenant(i){
+  const t=T(i);
+  modal('تعديل بيانات المستأجر',[{k:'name',l:'الاسم',v:t.name},{k:'phone',l:'الهاتف',v:t.phone},{k:'nid',l:'رقم الهوية',v:t.nid},{k:'addr',l:'العنوان',v:t.addr},{k:'note',l:'ملاحظات',v:t.note},{k:'cur',l:'العملة (تغييرها لا يحوّل المبالغ)',o:db.curs,v:tc(i)}],r=>{
+    if(!r.name){alert('الاسم مطلوب');return false}
+    Object.assign(t,r);
+    log('تعديل بيانات مستأجر: '+t.name);
+    go();
+  });
+}
+function toggleTenant(i){
+  const t=T(i);
+  t.off=!t.off;
+  log((t.off?'إيقاف':'تفعيل')+' مستأجر: '+t.name);
+  go();
+}
+function delTenant(i){
+  const t=T(i);
+  if(db.contracts.some(c=>c.tid==i)||db.dues.some(d=>d.tid==i)||db.payments.some(p=>p.tid==i)||(db.docs||[]).some(d=>d.tid==i))return alert('لا يمكن حذف مستأجر له عقود أو حركات. استخدم زر الإيقاف ⏸️ بدلاً من الحذف.');
+  if(!confirm('حذف المستأجر '+t.name+' نهائياً؟'))return;
+  db.tenants=db.tenants.filter(x=>x.id!=i);
+  log('حذف مستأجر: '+t.name);
+  go();
+}
+
+// ===== الدفعات =====
+const pAct=p=>`<button class='ib' title='طباعة / مشاركة السند' onclick='receipt(${p.id})'>🖨️</button><button class='ib' title='تعديل' onclick='editPay(${p.id})'>✏️</button>${p.rev?`<button class='ib' title='إعادة تفعيل' onclick='restorePay(${p.id})'>▶️</button>`:`<button class='ib' title='إيقاف (عكس السند)' onclick='revPay(${p.id})'>⏸️</button>`}`;
+function editPay(i){
+  const p=db.payments.find(x=>x.id==i);
+  const f=[{k:'date',l:'التاريخ',t:'date',v:p.date},{k:'method',l:'الطريقة',o:['نقداً','تحويل','شيك'],v:p.method},{k:'note',l:'البيان',v:p.note}];
+  if(!p.oc)f.unshift({k:'amt',l:'المبلغ',t:'number',v:p.amt});
+  modal('تعديل السند رقم '+p.no,f,r=>{
+    if(r.amt!==undefined){
+      const a=+r.amt;
+      if(!(a>0)){alert('مبلغ غير صحيح');return false}
+      if(a!=p.amt)log('تعديل مبلغ سند '+p.no+': '+p.amt+' ← '+a);
+      p.amt=a;
+    }
+    p.date=r.date||p.date;
+    p.method=r.method;
+    p.note=r.note;
+    log('تعديل سند '+p.no);
+    go();
+  });
+}
+function restorePay(i){
+  const p=db.payments.find(x=>x.id==i);
+  delete p.rev;
+  log('إعادة تفعيل سند '+p.no);
+  go();
+}
+
+// ===== الوحدات والعقود والإقرارات =====
+const uAct=u=>`<button class='ib' title='تعديل' onclick='editUnit(${u.id})'>✏️</button><button class='ib' title='حذف' onclick='delUnit(${u.id})'>🗑️</button>`;
+function editUnit(i){
+  const u=U(i);
+  modal('تعديل الوحدة',[{k:'name',l:'الوحدة',v:u.name},{k:'prop',l:'العقار',v:u.prop},{k:'type',l:'النوع',v:u.type},{k:'rent',l:'الإيجار الشهري',t:'number',v:u.rent},{k:'cur',l:'العملة',o:db.curs,v:u.cur}],r=>{
+    if(!r.name){alert('اسم الوحدة مطلوب');return false}
+    r.rent=+r.rent||0;
+    Object.assign(u,r);
+    log('تعديل وحدة: '+u.name);
+    go();
+  });
+}
+function delUnit(i){
+  const u=U(i);
+  if(db.contracts.some(c=>c.uid==i))return alert('لا يمكن حذف وحدة لها عقود (سابقة أو حالية).');
+  if(!confirm('حذف الوحدة '+u.name+'؟'))return;
+  db.units=db.units.filter(x=>x.id!=i);
+  log('حذف وحدة: '+u.name);
+  go();
+}
+const cAct=c=>`<button class='ib' title='طباعة العقد' onclick='printContract(${c.id})'>🖨️</button>${c.active?`<button class='ib' title='إخلاء (إيقاف العقد)' onclick='endContract(${c.id})'>⏸️</button>`:''}<button class='ib' title='حذف' onclick='delContract(${c.id})'>🗑️</button>`;
+function delContract(i){
+  const c=db.contracts.find(x=>x.id==i);
+  if(db.payments.some(p=>p.tid==c.tid))return alert('لا يمكن حذف عقد لمستأجر لديه دفعات. استخدم الإخلاء (إيقاف العقد).');
+  if(!confirm('حذف العقد وكل استحقاقاته؟'))return;
+  db.contracts=db.contracts.filter(x=>x.id!=i);
+  db.dues=db.dues.filter(d=>d.cid!=i);
+  log('حذف عقد #'+i);
+  go();
+}
+function delDecl(i){
+  if(!confirm('حذف سجل الإقرار؟'))return;
+  db.docs=db.docs.filter(x=>x.id!=i);
+  log('حذف سجل إقرار');
+  go();
+}
+
+// ===== واتساب =====
+function waNum(p){
+  let d=String(p||'').replace(/\D/g,'');
+  if(d.startsWith('00'))d=d.slice(2);
+  else if(d.startsWith('0'))d=d.slice(1);
+  if(d&&d.length<=9)d=(db.cc||'967')+d;
+  return d;
+}
+function waLink(p,t){return 'https://wa.me/'+waNum(p)+'?text='+encodeURIComponent(t)}
+function stmtWA(){
+  const s=LS;
+  if(!s)return;
+  const m=n=>Number(n).toLocaleString('en-US');
+  open(waLink(s.phone,`*كشف حساب ${s.name}*\n${s.per}\nإجمالي المدين: ${m(s.sd)} ${s.cur}\nإجمالي الدائن: ${m(s.sc)} ${s.cur}\n*الرصيد المستحق: ${m(s.run)} ${s.cur}*\n${(db.ll&&db.ll.name)||''}`),'_blank');
+}
+
+route();
+</script></body></html>
